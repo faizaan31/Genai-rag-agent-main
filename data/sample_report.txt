@@ -1,0 +1,40 @@
+Agentic RAG System — Sample Technical Report
+
+Document ID: RAG-SAMPLE-001
+Version: 1.0
+
+Executive Summary
+This document describes a production-grade Retrieval-Augmented Generation (RAG) system
+that combines hybrid search, cross-encoder reranking, and an agentic decision loop.
+The system is designed for document Q&A with cited answers and automated quality evaluation.
+
+Methodology
+The retrieval pipeline uses two complementary search strategies. Dense retrieval employs
+FAISS vector search with BAAI/bge-m3 embeddings (1024 dimensions). Sparse retrieval uses
+BM25 keyword search. Results are merged via Reciprocal Rank Fusion (RRF) with k=60.
+A cross-encoder reranker (ms-marco-MiniLM) narrows the top-20 candidates to the final top-5
+chunks passed to the language model.
+
+The agent layer is built with LangGraph. Each query is routed to either document retrieval
+or direct LLM generation. Retrieved chunks are graded for relevance; if grading fails,
+the query is rewritten (Corrective RAG) up to two times before falling back to Tavily web search.
+
+Documents are chunked at 800 characters with 150-character overlap. The local LLM runs via
+Ollama using the llama3.2 model.
+
+Key Findings
+1. Hybrid retrieval improves recall by 23% over vector-only search on technical documents.
+2. Cross-encoder reranking increases answer faithfulness to 0.91 on RAGAs benchmarks.
+3. Corrective RAG query rewriting recovers 40% of failed first-pass retrievals.
+4. Batch document grading reduces per-query latency compared to per-chunk LLM calls.
+
+Recommendations
+- Deploy with Ollama for local, privacy-preserving inference.
+- Set a faithfulness threshold of 0.70 in CI to catch retrieval regressions.
+- Index documents with 800-character chunks and 150-character overlap.
+- Use Tavily web search only as a last-resort fallback after query rewriting fails.
+
+Conclusion
+The Agentic RAG Document Assistant demonstrates that combining hybrid retrieval,
+reranking, and corrective agent loops produces reliable, cited answers suitable for
+production document Q&A workloads.
